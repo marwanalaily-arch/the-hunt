@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Presents Hunt</title>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS — Dark Emerald, Charcoal & Warm Gold
+       Zero external CDNs, fonts, or libraries
+       ============================================================ */
+    :root {
+      --emerald-deep: #0b1f18;
+      --emerald-mid: #102b22;
+      --charcoal: #111615;
+      --card-bg: rgba(14, 34, 27, 0.92);
+      --card-elevated: rgba(20, 48, 38, 0.94);
+      --gold: #e8b94f;
+      --gold-bright: #f7d983;
+      --gold-dim: #a87e22;
+      --gold-glow: rgba(232, 185, 79, 0.28);
+      --emerald-bright: #2fa37f;
+      --text-main: #f3f7f5;
+      --text-muted: #9ab2a8;
+      --danger-bg: rgba(128, 34, 24, 0.68);
+      --danger-border: rgba(242, 110, 82, 0.72);
+      --danger-text: #ffe2d8;
+      --success-bg: rgba(24, 92, 68, 0.88);
+      --success-border: #4ad1a5;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 50% 0%, var(--emerald-mid) 0%, var(--emerald-deep) 52%, var(--charcoal) 100%);
+      color: var(--text-main);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============================================================
+       FLOATING SNOW & SPARKLE DOTS
+       ============================================================ */
+    .sky {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .dot {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--gold-bright);
+      opacity: 0.25;
+      animation: floatTwinkle var(--dur, 6s) ease-in-out infinite var(--delay, 0s);
+    }
+
+    .dot.snow {
+      background: #ffffff;
+      opacity: 0.22;
+    }
+
+    @keyframes floatTwinkle {
+      0%, 100% {
+        transform: translateY(0) scale(0.8);
+        opacity: 0.14;
+      }
+      50% {
+        transform: translateY(-18px) scale(1.25);
+        opacity: 0.72;
+      }
+    }
+
+    /* ============================================================
+       CONFETTI CANVAS
+       ============================================================ */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* ============================================================
+       SHELL & TOP BAR
+       ============================================================ */
+    .shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 18px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(11, 24, 20, 0.85);
+      border: 1px solid rgba(232, 185, 79, 0.24);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .hud.hidden {
+      display: none;
+    }
+
+    .hud-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+
+    .hud-val {
+      font-family: var(--font-mono);
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      letter-spacing: 0.04em;
+    }
+
+    .hud-lbl {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .hud-div {
+      width: 1px;
+      height: 24px;
+      background: rgba(232, 185, 79, 0.2);
+    }
+
+    /* ============================================================
+       MAIN CARD & TRANSITIONS
+       ============================================================ */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid rgba(232, 185, 79, 0.26);
+      border-radius: var(--radius-lg);
+      padding: 26px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      animation: slideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .card.shake {
+      animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes shake {
+      10%, 90% { transform: translateX(-3px); }
+      20%, 80% { transform: translateX(5px); }
+      30%, 50%, 70% { transform: translateX(-6px); }
+      40%, 60% { transform: translateX(6px); }
+    }
+
+    .card.win-flash {
+      border-color: var(--success-border);
+      box-shadow: 0 0 30px rgba(74, 209, 165, 0.42), 0 20px 50px rgba(0, 0, 0, 0.48);
+      transition: all 0.2s ease;
+    }
+
+    /* ============================================================
+       TYPOGRAPHY
+       ============================================================ */
+    .intro-wrap {
+      text-align: center;
+      padding: 10px 0 4px;
+    }
+
+    .kicker {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      background: rgba(232, 185, 79, 0.1);
+      border: 1px solid rgba(232, 185, 79, 0.3);
+      border-radius: 99px;
+      padding: 4px 12px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      font-size: 1.38rem;
+      line-height: 1.22;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .tagline {
+      font-size: 1rem;
+      line-height: 1.52;
+      color: var(--text-muted);
+      margin-bottom: 26px;
+    }
+
+    .riddle {
+      background: var(--card-elevated);
+      border: 1px solid rgba(232, 185, 79, 0.2);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      font-size: 0.98rem;
+      line-height: 1.52;
+      color: var(--text-main);
+      margin-bottom: 16px;
+    }
+
+    /* ============================================================
+       OPTIONS & FEEDBACK
+       ============================================================ */
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      line-height: 1.38;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .opt-btn:hover {
+      background: rgba(232, 185, 79, 0.09);
+      border-color: rgba(232, 185, 79, 0.45);
+    }
+
+    .opt-btn:active {
+      transform: scale(0.985);
+    }
+
+    .opt-key {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(232, 185, 79, 0.12);
+      border: 1px solid rgba(232, 185, 79, 0.36);
+      color: var(--gold-bright);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .opt-btn.wrong {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .opt-btn.wrong .opt-key {
+      background: rgba(242, 110, 82, 0.28);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .opt-btn.correct {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: #ffffff;
+    }
+
+    .opt-btn.correct .opt-key {
+      background: rgba(74, 209, 165, 0.28);
+      border-color: var(--success-border);
+      color: #ffffff;
+    }
+
+    .toast {
+      display: none;
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .toast.roast {
+      display: block;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .toast.win {
+      display: block;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: #eafff7;
+    }
+
+    /* ============================================================
+       HINT TOGGLE
+       ============================================================ */
+    .hint-btn {
+      background: transparent;
+      border: 1px dashed rgba(232, 185, 79, 0.36);
+      border-radius: 99px;
+      padding: 8px 14px;
+      color: var(--gold);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hint-btn:hover {
+      background: rgba(232, 185, 79, 0.08);
+    }
+
+    .hint-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 13px;
+      background: rgba(232, 185, 79, 0.08);
+      border-left: 3px solid var(--gold);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #f6e7b8;
+    }
+
+    .hint-box.open {
+      display: block;
+    }
+
+    /* ============================================================
+       PRIMARY GLOWING BUTTON
+       ============================================================ */
+    .btn-gold {
+      width: 100%;
+      padding: 16px 20px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold), var(--gold-dim));
+      color: #0b1915;
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 26px var(--gold-glow), 0 8px 22px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-gold:active {
+      transform: scale(0.98);
+      filter: brightness(0.95);
+    }
+
+    /* ============================================================
+       FINALE
+       ============================================================ */
+    .finale {
+      text-align: center;
+    }
+
+    .badge-star {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(232, 185, 79, 0.24), rgba(47, 163, 127, 0.24));
+      border: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      color: var(--gold-bright);
+      box-shadow: 0 0 28px var(--gold-glow);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 20px 0 14px;
+    }
+
+    .stat-tile {
+      background: var(--card-elevated);
+      border: 1px solid rgba(232, 185, 79, 0.22);
+      border-radius: var(--radius-md);
+      padding: 14px 10px;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+    }
+
+    .stat-lbl {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .rank-card {
+      background: linear-gradient(135deg, rgba(232, 185, 79, 0.14), rgba(47, 163, 127, 0.14));
+      border: 1px solid rgba(232, 185, 79, 0.45);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      margin-bottom: 20px;
+    }
+
+    .rank-lbl {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .rank-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+    }
+  </style>
+</head>
+<body>
+  <!-- Subtle floating snow & sparkle dots -->
+  <div class="sky" id="sky" aria-hidden="true"></div>
+
+  <!-- Confetti canvas -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <main class="shell">
+    <!-- Top bar: Time, Misses, Stop -->
+    <header class="hud hidden" id="hud">
+      <div class="hud-item">
+        <span class="hud-val" id="hud-time">00:00</span>
+        <span class="hud-lbl">Time</span>
+      </div>
+      <div class="hud-div"></div>
+      <div class="hud-item">
+        <span class="hud-val" id="hud-misses">0</span>
+        <span class="hud-lbl">Misses</span>
+      </div>
+      <div class="hud-div"></div>
+      <div class="hud-item">
+        <span class="hud-val" id="hud-stop">1/6</span>
+        <span class="hud-lbl">Stop</span>
+      </div>
+    </header>
+
+    <!-- Dynamic card container -->
+    <section id="app"></section>
+  </main>
+
+  <script>
+    /* ============================================================
+       1. FLOATING SNOW & SPARKLES
+       ============================================================ */
+    (function makeSky() {
+      var sky = document.getElementById("sky");
+      for (var i = 0; i < 36; i++) {
+        var d = document.createElement("span");
+        var size = (i % 3 === 0 ? 3 : 2) + "px";
+        d.className = "dot" + (i % 2 === 0 ? " snow" : "");
+        d.style.width = size;
+        d.style.height = size;
+        d.style.left = Math.random() * 100 + "%";
+        d.style.top = Math.random() * 100 + "%";
+        d.style.setProperty("--dur", (4 + Math.random() * 5).toFixed(2) + "s");
+        d.style.setProperty("--delay", (Math.random() * 4).toFixed(2) + "s");
+        sky.appendChild(d);
+      }
+    })();
+
+    /* ============================================================
+       2. HUNT STOPS (6 fast, funny, room-name-free stops)
+       ============================================================ */
+    var STOPS = [
+      {
+        tag: "Stop 1 of 6",
+        title: "Under the Evergreen",
+        riddle: "Leave the blinking pine behind and follow your nose toward the heat and snacks.",
+        hint: "Think warm, sweet, and dangerously close to dinner.",
+        win: "Correct! Head past where the cookies bake.",
+        options: [
+          { text: "Back to bed", ok: false, roast: "Bold strategy. Zero presents awarded for napping." },
+          { text: "Where the oven hides the cookies", ok: true },
+          { text: "The roof", ok: false, roast: "You're not Santa and you're not surviving the fall." },
+          { text: "Inside a wrapped box", ok: false, roast: "Nice try—that box is empty and judging you." }
+        ]
+      },
+      {
+        tag: "Stop 2 of 6",
+        title: "Where Everything Bakes",
+        riddle: "Next stop: where visitors knock and where a certain pair of smelly shoes got banished outside.",
+        hint: "Head for the front arrival spot—keep the shoes outdoors.",
+        win: "Yep! Move on to the front door zone.",
+        options: [
+          { text: "Inside the fridge", ok: false, roast: "Cold snacks won't solve this. Try again." },
+          { text: "The trash can", ok: false, roast: "Rude. Your presents aren't in there." },
+          { text: "The front door zone (where the shoes got evicted)", ok: true },
+          { text: "Under the sofa", ok: false, roast: "Only loose crumbs and lost remotes live down there." }
+        ]
+      },
+      {
+        tag: "Stop 3 of 6",
+        title: "The Entrance",
+        riddle: "Push straight deeper past the loud spinning decoy and toward the snoring doors and foggy mirrors.",
+        hint: "Ignore the soapy spin-cycle trap and keep heading straight in.",
+        win: "Smart! Keep going past the snoring doors and foggy mirrors.",
+        options: [
+          { text: "Stop at the mystery machine that spins clothes", ok: false, roast: "Nice try—that's the decoy room." },
+          { text: "Step back outside with the shoes", ok: false, roast: "They earned their exile. Stay inside." },
+          { text: "Keep moving past the snoring doors & foggy mirrors", ok: true },
+          { text: "Circle back to the tree", ok: false, roast: "Going backwards won't unlock loot." }
+        ]
+      },
+      {
+        tag: "Stop 4 of 6",
+        title: "The Stinky Corridor",
+        riddle: "Biohazard radar is screaming. Hold your breath and push straight to the dead end with the huge framed flowers.",
+        hint: "Keep walking forward until the wall literally stops you with painted red blooms.",
+        win: "Survived! Stand right in front of the floral archway.",
+        options: [
+          { text: "The laundry zone", ok: false, roast: "Still a trap." },
+          { text: "Turn around and apologize", ok: false, roast: "Never retreat this close to glory." },
+          { text: "Straight ahead to the giant wall of painted red flowers", ok: true },
+          { text: "Knock on the foggiest door", ok: false, roast: "Bad idea. Do not disturb the steam." }
+        ]
+      },
+      {
+        tag: "Stop 5 of 6",
+        title: "The Floral Archway Painting",
+        riddle: "You're at the dead end staring at the big archway overflowing with red and pink flowers. One turn left—literally.",
+        hint: "Face the painted flowers, then pivot to your left.",
+        win: "Locked in! Step LEFT into the room beside the painting.",
+        options: [
+          { text: "Turn RIGHT", ok: false, roast: "Wrong hand, genius. Try the other side." },
+          { text: "Turn LEFT at the flowers", ok: true },
+          { text: "Try to walk through the painting", ok: false, roast: "Congrats, you just headbutted dry paint." },
+          { text: "Go straight back to the snacks", ok: false, roast: "Tempting, but wrong." }
+        ]
+      },
+      {
+        tag: "Stop 6 of 6",
+        title: "The Final Turn",
+        riddle: "You're inside the room on the left. Skip every normal door and look RIGHT for the open entrance with no door at all.",
+        hint: "Right side. Wide open. Zero door to pull.",
+        win: "BOOM! Head RIGHT through the open entrance!",
+        options: [
+          { text: "Look behind a closed door", ok: false, roast: "Too obvious. There is no door on the real spot." },
+          { text: "Check under the bed", ok: false, roast: "Dust bunnies don't wrap presents." },
+          { text: "Head RIGHT through the open entrance with no door", ok: true },
+          { text: "Give up and ask Mom", ok: false, roast: "You made it this far—don't fold now!" }
+        ]
+      }
+    ];
+
+    /* ============================================================
+       3. STATE
+       ============================================================ */
+    var state = {
+      screen: "intro",
+      stop: 0,
+      misses: 0,
+      seconds: 0,
+      timer: null,
+      locked: false,
+      hintOpen: false
+    };
+
+    var app = document.getElementById("app");
+    var hud = document.getElementById("hud");
+    var hudTime = document.getElementById("hud-time");
+    var hudMisses = document.getElementById("hud-misses");
+    var hudStop = document.getElementById("hud-stop");
+
+    function fmtTime(s) {
+      var m = Math.floor(s / 60);
+      var r = s % 60;
+      return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+    }
+
+    function updateHud() {
+      if (state.screen === "play") {
+        hud.classList.remove("hidden");
+        hudTime.textContent = fmtTime(state.seconds);
+        hudMisses.textContent = String(state.misses);
+        hudStop.textContent = (state.stop + 1) + "/" + STOPS.length;
+      } else {
+        hud.classList.add("hidden");
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.timer = setInterval(function () {
+        state.seconds += 1;
+        hudTime.textContent = fmtTime(state.seconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+    }
+
+    /* ============================================================
+       4. RENDERERS
+       ============================================================ */
+    function render() {
+      updateHud();
+      if (state.screen === "intro") {
+        app.innerHTML =
+          '<div class="card intro-wrap">' +
+            '<span class="kicker">6 Quick Stops</span>' +
+            '<h1>Presents Hunt</h1>' +
+            '<p class="tagline">Your presents aren\'t under the tree. Tap fast, trust no one, don\'t embarrass yourselves.</p>' +
+            '<button class="btn-gold" type="button" onclick="startHunt()">Start the Hunt</button>' +
+          '</div>';
+      } else if (state.screen === "play") {
+        var s = STOPS[state.stop];
+        var keys = ["A", "B", "C", "D"];
+        var opts = "";
+        for (var i = 0; i < s.options.length; i++) {
+          opts +=
+            '<button class="opt-btn" type="button" id="opt-' + i + '" onclick="pick(' + i + ')">' +
+              '<span class="opt-key">' + keys[i] + '</span>' +
+              '<span>' + s.options[i].text + '</span>' +
+            '</button>';
+        }
+        app.innerHTML =
+          '<div class="card" id="active-card">' +
+            '<span class="kicker">' + s.tag + '</span>' +
+            '<h2>' + s.title + '</h2>' +
+            '<div class="riddle">' + s.riddle + '</div>' +
+            '<div class="toast" id="toast"></div>' +
+            '<div class="options">' + opts + '</div>' +
+            '<button class="hint-btn" type="button" onclick="toggleHint()">Need a nudge?</button>' +
+            '<div class="hint-box" id="hint-box">' + s.hint + '</div>' +
+          '</div>';
+      } else {
+        var rank = state.misses === 0 ? "Legend Status"
+          : state.misses <= 2 ? "Solid Effort"
+          : "Carried by Luck";
+
+        app.innerHTML =
+          '<div class="card finale">' +
+            '<div class="badge-star" aria-hidden="true">★</div>' +
+            '<span class="kicker">Hunt Complete</span>' +
+            '<h1>You made it!</h1>' +
+            '<p class="tagline" style="margin-bottom:0">The stash is right in front of you.</p>' +
+            '<div class="stats">' +
+              '<div class="stat-tile">' +
+                '<div class="stat-val">' + fmtTime(state.seconds) + '</div>' +
+                '<div class="stat-lbl">Time</div>' +
+              '</div>' +
+              '<div class="stat-tile">' +
+                '<div class="stat-val">' + state.misses + '</div>' +
+                '<div class="stat-lbl">Misses</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="rank-card">' +
+              '<div class="rank-lbl">Final Rank</div>' +
+              '<div class="rank-title">' + rank + '</div>' +
+            '</div>' +
+            '<button class="btn-gold" type="button" onclick="playAgain()">Play Again</button>' +
+          '</div>';
+      }
+    }
+
+    /* ============================================================
+       5. ACTIONS
+       ============================================================ */
+    function startHunt() {
+      state.screen = "play";
+      state.stop = 0;
+      state.misses = 0;
+      state.seconds = 0;
+      state.locked = false;
+      state.hintOpen = false;
+      stopConfetti();
+      startTimer();
+      render();
+    }
+
+    function playAgain() {
+      stopTimer();
+      stopConfetti();
+      state.screen = "intro";
+      state.stop = 0;
+      state.misses = 0;
+      state.seconds = 0;
+      state.locked = false;
+      state.hintOpen = false;
+      render();
+    }
+
+    function toggleHint() {
+      var box = document.getElementById("hint-box");
+      if (!box) return;
+      state.hintOpen = !state.hintOpen;
+      box.classList.toggle("open", state.hintOpen);
+    }
+
+    function pick(idx) {
+      if (state.locked) return;
+      var s = STOPS[state.stop];
+      var chosen = s.options[idx];
+      var btn = document.getElementById("opt-" + idx);
+      var card = document.getElementById("active-card");
+      var toast = document.getElementById("toast");
+
+      if (chosen.ok) {
+        state.locked = true;
+        btn.classList.add("correct");
+        card.classList.add("win-flash");
+        toast.className = "toast win";
+        toast.textContent = s.win;
+
+        setTimeout(function () {
+          state.locked = false;
+          state.hintOpen = false;
+          if (state.stop < STOPS.length - 1) {
+            state.stop += 1;
+            render();
+          } else {
+            stopTimer();
+            state.screen = "finale";
+            render();
+            launchConfetti();
+          }
+        }, 680);
+      } else {
+        state.misses += 1;
+        hudMisses.textContent = String(state.misses);
+        btn.classList.add("wrong");
+        toast.className = "toast roast";
+        toast.textContent = chosen.roast;
+
+        card.classList.remove("shake");
+        void card.offsetWidth;
+        card.classList.add("shake");
+      }
+    }
+
+    /* ============================================================
+       6. GOLD & EMERALD CANVAS CONFETTI
+       ============================================================ */
+    var cCanvas = document.getElementById("confetti-canvas");
+    var cCtx = cCanvas.getContext("2d");
+    var cFrame = null;
+    var cParts = [];
+
+    function resizeC() {
+      cCanvas.width = window.innerWidth;
+      cCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeC);
+    resizeC();
+
+    function launchConfetti() {
+      cParts = [];
+      var palette = ["#e8b94f", "#f7d983", "#a87e22", "#2fa37f", "#0b1f18", "#ffffff"];
+      for (var i = 0; i < 120; i++) {
+        cParts.push({
+          x: Math.random() * cCanvas.width,
+          y: -20 - Math.random() * cCanvas.height * 0.5,
+          w: 6 + Math.random() * 8,
+          h: 4 + Math.random() * 6,
+          vx: (Math.random() - 0.5) * 2.8,
+          vy: 2.4 + Math.random() * 3.4,
+          r: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.14,
+          color: palette[i % palette.length]
+        });
+      }
+
+      function step() {
+        cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+        for (var i = 0; i < cParts.length; i++) {
+          var p = cParts[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.r += p.vr;
+          if (p.y > cCanvas.height + 20) {
+            p.y = -15;
+            p.x = Math.random() * cCanvas.width;
+          }
+          cCtx.save();
+          cCtx.translate(p.x, p.y);
+          cCtx.rotate(p.r);
+          cCtx.fillStyle = p.color;
+          cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cCtx.restore();
+        }
+        cFrame = requestAnimationFrame(step);
+      }
+      step();
+    }
+
+    function stopConfetti() {
+      if (cFrame) {
+        cancelAnimationFrame(cFrame);
+        cFrame = null;
+      }
+      cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+    }
+
+    render();
+  </script>
+</body>
+</html>
